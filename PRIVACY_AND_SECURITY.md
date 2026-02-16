@@ -21,7 +21,7 @@ The app does not connect to the internet. All processing is local.
 Notifications, sound, and lock screen use fixed scripts and paths:
 
 - **Notifications**: `/usr/bin/osascript` with a single `display notification` command, or Foundation `NSUserNotification` when available. No `shell=True`; arguments are passed as a list.
-- **Sound**: `afplay` (macOS built-in) or the `simpleaudio` library, with a fixed path to `assets/calm.wav`.
+- **Sound**: `afplay` (macOS built-in) or the `simpleaudio` library for `.wav` only. The file is chosen from the `assets/` directory — e.g. included `calm_music.mp3` or `calm_notification.wav`, or any other `.wav`/`.mp3` you add. Only the filename is stored in config (validated; no path traversal).
 - **Lock**: `/usr/bin/osascript` running a single AppleScript line, or (on older macOS) the system `CGSession -suspend` binary.
 
 All subprocess arguments are list-based to avoid shell injection. No user or external input is passed into these commands.
@@ -30,7 +30,7 @@ All subprocess arguments are list-based to avoid shell injection. No user or ext
 
 Stored under `~/Library/Application Support/RageQuitDetector/`:
 
-- **config.json** — Your preferences only: boolean and enum-style options (e.g. enabled, sensitivity, lock mode, play sound on rage). All values are validated with Pydantic; no free-form text or secrets are stored.
+- **config.json** — Your preferences only: boolean and enum-style options (e.g. enabled, sensitivity, lock mode, play sound on rage) plus the chosen rage-sound filename (e.g. `calm_music.mp3`, `calm_notification.wav`). All values are validated with Pydantic; sound_file is restricted to a single filename (no paths or traversal). No free-form text or secrets are stored.
 - **menu_icon.png** — A small generated menu bar icon created on first run (no user content).
 
 ## Permissions

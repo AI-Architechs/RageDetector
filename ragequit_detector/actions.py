@@ -45,6 +45,26 @@ def _notify_osascript() -> bool:
 class RageActions:
     def __init__(self, sound_path: Path) -> None:
         self.sound_path = sound_path
+        self._afplay_process: subprocess.Popen[bytes] | None = None
+        self._play_obj = None  # simpleaudio PlayObject, if used
+
+    def stop_sound(self) -> None:
+        """Stop currently playing sound (afplay subprocess or simpleaudio)."""
+        if self._afplay_process is not None:
+            try:
+                self._afplay_process.terminate()
+                self._afplay_process.wait(timeout=2)
+            except Exception as exc:
+                LOGGER.debug("stop_afplay error=%s", exc)
+            finally:
+                self._afplay_process = None
+        if self._play_obj is not None:
+            try:
+                self._play_obj.stop()
+            except Exception as exc:
+                LOGGER.debug("stop_simpleaudio error=%s", exc)
+            finally:
+                self._play_obj = None
 
     def notify(self) -> None:
         if _notify_native():
@@ -54,13 +74,14 @@ class RageActions:
         LOGGER.warning("notification_failed both native and osascript failed")
 
     def _play_sound_afplay(self) -> bool:
-        """Play WAV via macOS afplay (subprocess). Avoids in-process C extensions that can segfault with PyObjC/rumps."""
+        """Play WAV/MP3 via macOS afplay (subprocess). Avoids in-process C extensions that can segfault with PyObjC/rumps."""
         if sys.platform != "darwin":
             return False
         if not self.sound_path.exists():
             return False
         try:
-            subprocess.Popen(
+            self.stop_sound()  # stop any existing playback
+            self._afplay_process = subprocess.Popen(
                 ["afplay", str(self.sound_path)],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -74,11 +95,16 @@ class RageActions:
     def play_sound(self) -> None:
         if self._play_sound_afplay():
             return
+        # simpleaudio only supports WAV; afplay on macOS handles both WAV and MP3
+        if self.sound_path.suffix.lower() != ".wav":
+            LOGGER.debug("sound_skip non_wav requires afplay path=%s", self.sound_path)
+            return
         try:
             import simpleaudio  # Imported lazily so app still runs if missing.
 
+            self.stop_sound()
             wave = simpleaudio.WaveObject.from_wave_file(str(self.sound_path))
-            wave.play()
+            self._play_obj = wave.play()
         except Exception as exc:
             LOGGER.warning("sound_failed error=%s", exc)
 

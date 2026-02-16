@@ -42,7 +42,13 @@ def has_accessibility_permission() -> Optional[bool]:
 
 
 class RageQuitMenuBarApp(rumps.App):
-    def __init__(self, config_manager: ConfigManager, sound_path: Path, icon_path: Optional[Path] = None) -> None:
+    def __init__(
+        self,
+        config_manager: ConfigManager,
+        sound_path: Path,
+        icon_path: Optional[Path] = None,
+        assets_dir: Optional[Path] = None,
+    ) -> None:
         super().__init__("", quit_button=None)
         self.config_manager = config_manager
         self.config: AppConfig = self.config_manager.load()
@@ -52,6 +58,7 @@ class RageQuitMenuBarApp(rumps.App):
         self.last_trigger_time: Optional[datetime] = None
         self.permission_ok: Optional[bool] = None
         self._icon_path = icon_path
+        self._assets_dir = assets_dir or sound_path.parent
 
         self._build_menu()
         self._sync_menu_from_config()
@@ -90,6 +97,18 @@ class RageQuitMenuBarApp(rumps.App):
             lock_mode_menu.add(item)
 
         self.sound_item = rumps.MenuItem("Play sound on rage", callback=self._toggle_sound)
+        self.stop_sound_item = rumps.MenuItem("Stop sound", callback=self._stop_sound)
+        sound_file_menu = rumps.MenuItem("Rage sound")
+        self.sound_file_items: dict[str, rumps.MenuItem] = {}
+        for p in sorted(self._assets_dir.glob("*.wav")) + sorted(self._assets_dir.glob("*.mp3")):
+            item = rumps.MenuItem(p.name, callback=self._set_sound_file)
+            self.sound_file_items[p.name] = item
+            sound_file_menu.add(item)
+        if not self.sound_file_items:
+            placeholder = rumps.MenuItem("(no .wav/.mp3 in assets)", callback=None)
+            placeholder.set_callback(None)
+            sound_file_menu.add(placeholder)
+
         self.test_item = rumps.MenuItem("Test trigger", callback=self._test_trigger)
 
         self.score_item = rumps.MenuItem("Last rage score: 0.00")
@@ -109,6 +128,8 @@ class RageQuitMenuBarApp(rumps.App):
             sensitivity_menu,
             lock_mode_menu,
             self.sound_item,
+            self.stop_sound_item,
+            sound_file_menu,
             None,
             self.test_item,
             None,
@@ -127,6 +148,8 @@ class RageQuitMenuBarApp(rumps.App):
         self.sound_item.state = int(self.config.play_sound_on_rage)
         for key, item in self.sensitivity_items.items():
             item.state = int(self.config.sensitivity == key)
+        for name, item in self.sound_file_items.items():
+            item.state = int(self.config.sound_file == name)
 
     def _save_config(self) -> None:
         self.config_manager.save(self.config)
@@ -145,6 +168,18 @@ class RageQuitMenuBarApp(rumps.App):
     def _toggle_sound(self, _: rumps.MenuItem) -> None:
         self.config.play_sound_on_rage = not self.config.play_sound_on_rage
         self.sound_item.state = int(self.config.play_sound_on_rage)
+        self._save_config()
+
+    def _stop_sound(self, _: rumps.MenuItem) -> None:
+        self.actions.stop_sound()
+
+    def _set_sound_file(self, sender: rumps.MenuItem) -> None:
+        name = sender.title
+        if name not in self.sound_file_items:
+            return
+        self.config.sound_file = name
+        self.actions.sound_path = self._assets_dir / name
+        self._sync_menu_from_config()
         self._save_config()
 
     def _set_sensitivity(self, sender: rumps.MenuItem) -> None:

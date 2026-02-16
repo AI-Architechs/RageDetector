@@ -17,7 +17,7 @@ See [Privacy and security](PRIVACY_AND_SECURITY.md) for how the app handles data
   - Enable detector toggle
   - Sensitivity (`Low`, `Med`, `High`)
   - Lock mode (`Off` / `On`) — when On, lock screen on both rage and test trigger
-  - Sound-on-rage toggle
+  - Sound-on-rage toggle and **configurable rage sound**: choose any `.wav` or `.mp3` in `assets/` (default: `calm_music.mp3` — 30s music; or `calm_notification.wav` — short beep)
   - Test trigger action
   - Status for last rage score and last trigger time
   - Accessibility permission status + help entry
@@ -85,7 +85,7 @@ Notifications require permission for the **host app process** (the app that laun
 ## Actions
 
 - **Notification**: Foundation `NSUserNotification` when available, else `osascript display notification`
-- **Sound**: On macOS, plays `assets/calm.wav` using `afplay` (subprocess); falls back to `simpleaudio` if needed.
+- **Sound**: On macOS, plays the selected file from `assets/` using `afplay` (subprocess); falls back to `simpleaudio` for `.wav` if needed. Included options: **calm_music.mp3** (30-second calming music, default) and **calm_notification.wav** (short beep). Your choice is saved in config.
 - **Lock**: AppleScript (simulates Ctrl+Cmd+Q). On older macOS, uses `CGSession -suspend` if that binary exists (removed in Big Sur+).
 
 Lock requires the same Accessibility permission used for keyboard monitoring. macOS does not support an automatic secure unlock after 30 seconds.

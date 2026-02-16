@@ -63,10 +63,18 @@ def ensure_menu_icon() -> Path:
 def main() -> None:
     configure_logging()
     package_dir = Path(__file__).resolve().parent
-    sound_path = package_dir.parent / "assets" / "calm.wav"
+    assets_dir = package_dir.parent / "assets"
+    config_manager = ConfigManager()
+    config = config_manager.load()
+    sound_path = assets_dir / config.sound_file
     icon_path = ensure_menu_icon()
 
-    app = RageQuitMenuBarApp(config_manager=ConfigManager(), sound_path=sound_path, icon_path=icon_path)
+    app = RageQuitMenuBarApp(
+        config_manager=config_manager,
+        sound_path=sound_path,
+        icon_path=icon_path,
+        assets_dir=assets_dir,
+    )
     app.run()
 
 

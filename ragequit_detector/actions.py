@@ -8,7 +8,7 @@ from pathlib import Path
 LOGGER = logging.getLogger(__name__)
 
 _NOTIFICATION_TITLE = "Rage Quit Detector"
-_NOTIFICATION_MESSAGE = "Calm dow bro! You're typing like production just went down."
+_NOTIFICATION_MESSAGE = "Calm down bro! You're typing like production just went down."
 
 
 def _notify_native() -> bool:

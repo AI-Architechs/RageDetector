@@ -15,7 +15,7 @@ It only keeps in-memory event metadata for the last 5 seconds:
 - Menu bar app (`rumps`) with:
   - Enable detector toggle
   - Sensitivity (`Low`, `Med`, `High`)
-  - Lock-on-rage toggle
+  - Lock mode (`Off` / `On`) — when On, lock screen on both rage and test trigger
   - Sound-on-rage toggle
   - Test trigger action
   - Status for last rage score and last trigger time
@@ -74,11 +74,11 @@ If missing, the menu bar shows `Accessibility: Missing`.
 
 ## Actions
 
-- Notification: `osascript display notification`
-- Sound: plays `assets/calm.wav` using `simpleaudio`
-- Lock: runs `CGSession -suspend`
+- **Notification**: Foundation `NSUserNotification` when available, else `osascript display notification`
+- **Sound**: plays `assets/calm.wav` using `simpleaudio`
+- **Lock**: AppleScript (simulates Ctrl+Cmd+Q). On older macOS, uses `CGSession -suspend` if that binary exists (removed in Big Sur+).
 
-Note: macOS does not support an automatic secure unlock after 30 seconds. The lock action triggers immediate lock.
+Note: Lock requires the same Accessibility permission used for keyboard monitoring. macOS does not support an automatic secure unlock after 30 seconds.
 
 ## Tests
 

@@ -13,12 +13,13 @@ CONFIG_PATH = APP_SUPPORT_DIR / "config.json"
 LOGGER = logging.getLogger(__name__)
 
 Sensitivity = Literal["low", "med", "high"]
+LockMode = Literal["off", "on"]  # on = lock screen for both test trigger and rage
 
 
 class AppConfig(BaseModel):
     enabled: bool = True
     sensitivity: Sensitivity = "med"
-    lock_on_rage: bool = False
+    lock_mode: LockMode = "off"
     play_sound_on_rage: bool = False
 
 

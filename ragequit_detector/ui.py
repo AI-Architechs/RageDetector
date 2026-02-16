@@ -76,7 +76,14 @@ class RageQuitMenuBarApp(rumps.App):
         for item in self.sensitivity_items.values():
             sensitivity_menu.add(item)
 
-        self.lock_item = rumps.MenuItem("Lock for 30s on rage", callback=self._toggle_lock)
+        lock_mode_menu = rumps.MenuItem("Lock mode")
+        self.lock_mode_items = {
+            "off": rumps.MenuItem("Off", callback=self._set_lock_mode),
+            "on": rumps.MenuItem("On", callback=self._set_lock_mode),
+        }
+        for item in self.lock_mode_items.values():
+            lock_mode_menu.add(item)
+
         self.sound_item = rumps.MenuItem("Play sound on rage", callback=self._toggle_sound)
         self.test_item = rumps.MenuItem("Test trigger", callback=self._test_trigger)
 
@@ -95,7 +102,7 @@ class RageQuitMenuBarApp(rumps.App):
         self.menu = [
             self.enable_item,
             sensitivity_menu,
-            self.lock_item,
+            lock_mode_menu,
             self.sound_item,
             None,
             self.test_item,
@@ -110,7 +117,8 @@ class RageQuitMenuBarApp(rumps.App):
 
     def _sync_menu_from_config(self) -> None:
         self.enable_item.state = int(self.config.enabled)
-        self.lock_item.state = int(self.config.lock_on_rage)
+        for key, item in self.lock_mode_items.items():
+            item.state = int(self.config.lock_mode == key)
         self.sound_item.state = int(self.config.play_sound_on_rage)
         for key, item in self.sensitivity_items.items():
             item.state = int(self.config.sensitivity == key)
@@ -123,9 +131,10 @@ class RageQuitMenuBarApp(rumps.App):
         self.enable_item.state = int(self.config.enabled)
         self._save_config()
 
-    def _toggle_lock(self, _: rumps.MenuItem) -> None:
-        self.config.lock_on_rage = not self.config.lock_on_rage
-        self.lock_item.state = int(self.config.lock_on_rage)
+    def _set_lock_mode(self, sender: rumps.MenuItem) -> None:
+        label = sender.title.lower()
+        self.config.lock_mode = "on" if label == "on" else "off"
+        self._sync_menu_from_config()
         self._save_config()
 
     def _toggle_sound(self, _: rumps.MenuItem) -> None:
@@ -158,15 +167,15 @@ class RageQuitMenuBarApp(rumps.App):
         except Exception as exc:
             LOGGER.warning("open_settings_failed error=%s", exc)
 
-    def _trigger_actions(self) -> None:
+    def _trigger_actions(self, is_test_trigger: bool = False) -> None:
         self.actions.notify()
         if self.config.play_sound_on_rage:
             self.actions.play_sound()
-        if self.config.lock_on_rage:
+        if self.config.lock_mode == "on":
             self.actions.lock_screen()
 
     def _test_trigger(self, _: rumps.MenuItem) -> None:
-        self._trigger_actions()
+        self._trigger_actions(is_test_trigger=True)
         self.last_trigger_time = datetime.now()
         self._refresh_status_labels()
 

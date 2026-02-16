@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import sys
 from pathlib import Path
-
 
 LOGGER = logging.getLogger(__name__)
 
 _NOTIFICATION_TITLE = "Rage Quit Detector"
-_NOTIFICATION_MESSAGE = "Bro calm down. It's just a bug."
+_NOTIFICATION_MESSAGE = "Calm dow bro! You're typing like production just went down."
 
 
 def _notify_native() -> bool:
@@ -53,7 +53,27 @@ class RageActions:
             return
         LOGGER.warning("notification_failed both native and osascript failed")
 
+    def _play_sound_afplay(self) -> bool:
+        """Play WAV via macOS afplay (subprocess). Avoids in-process C extensions that can segfault with PyObjC/rumps."""
+        if sys.platform != "darwin":
+            return False
+        if not self.sound_path.exists():
+            return False
+        try:
+            subprocess.Popen(
+                ["afplay", str(self.sound_path)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            return True
+        except Exception as exc:
+            LOGGER.debug("afplay_failed error=%s", exc)
+            return False
+
     def play_sound(self) -> None:
+        if self._play_sound_afplay():
+            return
         try:
             import simpleaudio  # Imported lazily so app still runs if missing.
 

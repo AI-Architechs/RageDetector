@@ -2,17 +2,18 @@
 
 A small menu bar app that detects rage typing from global keyboard patterns and nudges you to calm down.
 
-## Privacy
+## Requirements
 
-This app does **not** store or log typed characters.
-It only keeps in-memory event metadata for the last 5 seconds:
-- timestamp
-- anger-key category (backspace/delete/esc vs other)
-- anonymized repeat fingerprint flag
+- **macOS** (uses Accessibility, Quartz, and optionally `afplay` for sound).
+- **Python 3.10, 3.11, or 3.12** (recommended; tested with 3.10+). Older 3.x may work but are not recommended.
+- Virtual environment recommended (e.g. `python3 -m venv .venv`).
+
+See [Privacy and security](PRIVACY_AND_SECURITY.md) for how the app handles data and permissions.
 
 ## Features
 
 - Menu bar app (`rumps`) with:
+  - Icon-only menu bar item (no text label)
   - Enable detector toggle
   - Sensitivity (`Low`, `Med`, `High`)
   - Lock mode (`Off` / `On`) — when On, lock screen on both rage and test trigger
@@ -24,6 +25,7 @@ It only keeps in-memory event metadata for the last 5 seconds:
 - Trigger requirement: 2 consecutive checks above threshold, 0.5s cadence, 60s cooldown.
 - Config persisted at:
   - `~/Library/Application Support/RageQuitDetector/config.json`
+  - Menu icon generated at first run: `~/Library/Application Support/RageQuitDetector/menu_icon.png`
 
 ## Detector formula
 
@@ -63,22 +65,30 @@ python -m ragequit_detector
 
 If dependencies are missing, install from `requirements.txt` first.
 
+**Note:** On macOS, when running from a terminal (e.g. `python -m ragequit_detector`), sound uses the built-in `afplay` in a subprocess to avoid crashes. If you package the app (e.g. with PyInstaller), the same behavior applies.
+
 ## macOS permissions
 
 Global keyboard monitoring requires Accessibility access:
-1. Open `System Settings -> Privacy & Security -> Accessibility`
-2. Enable your terminal app (or packaged app) that runs this detector.
+1. Open **System Settings → Privacy & Security → Accessibility**
+2. Enable your terminal app (or the packaged app) that runs this detector.
 3. Relaunch the app.
 
 If missing, the menu bar shows `Accessibility: Missing`.
 
+Notifications require permission for the **host app process** (the app that launches RageQuit):
+1. Open **System Settings → Notifications**
+2. Select the host app (`PyCharm`, `Terminal`, `iTerm`, or `RageQuitDetector.app`)
+3. Enable **Allow Notifications**
+4. Choose **Banners** or **Alerts**
+
 ## Actions
 
 - **Notification**: Foundation `NSUserNotification` when available, else `osascript display notification`
-- **Sound**: plays `assets/calm.wav` using `simpleaudio`
+- **Sound**: On macOS, plays `assets/calm.wav` using `afplay` (subprocess); falls back to `simpleaudio` if needed.
 - **Lock**: AppleScript (simulates Ctrl+Cmd+Q). On older macOS, uses `CGSession -suspend` if that binary exists (removed in Big Sur+).
 
-Note: Lock requires the same Accessibility permission used for keyboard monitoring. macOS does not support an automatic secure unlock after 30 seconds.
+Lock requires the same Accessibility permission used for keyboard monitoring. macOS does not support an automatic secure unlock after 30 seconds.
 
 ## Tests
 
@@ -90,16 +100,16 @@ Tests cover rage scoring and trigger/cooldown behavior only (no OS hook tests).
 
 ## Package as `.app` (PyInstaller)
 
-Install pyinstaller:
+Install PyInstaller:
 
 ```bash
 pip install pyinstaller
 ```
 
-Build with helper script:
+Build with the helper script:
 
 ```bash
 ./scripts/build_app.sh
 ```
 
-Or run `pyinstaller` manually if you want custom options.
+Or run `pyinstaller` manually for custom options.

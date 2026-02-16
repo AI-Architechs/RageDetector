@@ -42,8 +42,8 @@ def has_accessibility_permission() -> Optional[bool]:
 
 
 class RageQuitMenuBarApp(rumps.App):
-    def __init__(self, config_manager: ConfigManager, sound_path: Path) -> None:
-        super().__init__("RageQuit", quit_button=None)
+    def __init__(self, config_manager: ConfigManager, sound_path: Path, icon_path: Optional[Path] = None) -> None:
+        super().__init__("", quit_button=None)
         self.config_manager = config_manager
         self.config: AppConfig = self.config_manager.load()
         self.detector = RageDetector()
@@ -51,9 +51,14 @@ class RageQuitMenuBarApp(rumps.App):
         self.keyboard = KeyboardMonitor(event_callback=self.detector.record_key_event)
         self.last_trigger_time: Optional[datetime] = None
         self.permission_ok: Optional[bool] = None
+        self._icon_path = icon_path
 
         self._build_menu()
         self._sync_menu_from_config()
+
+        if self._icon_path and self._icon_path.exists():
+            self.icon = str(self._icon_path)
+            self.template = True
 
         self.keyboard.start()
         self.permission_ok = has_accessibility_permission()
@@ -188,18 +193,14 @@ class RageQuitMenuBarApp(rumps.App):
 
         if self.keyboard.error_message:
             self.permission_item.title = f"Keyboard hook unavailable: {self.keyboard.error_message}"
-            self.title = "RageQuit(!)"
             return
 
         if self.permission_ok is True:
             self.permission_item.title = "Accessibility: OK"
-            self.title = "RageQuit"
         elif self.permission_ok is False:
             self.permission_item.title = "Accessibility: Missing"
-            self.title = "RageQuit(!)"
         else:
             self.permission_item.title = "Accessibility: Unknown"
-            self.title = "RageQuit(?)"
 
     def _refresh_permission_status(self, _: rumps.Timer) -> None:
         self.permission_ok = has_accessibility_permission()

@@ -6,7 +6,12 @@ build-backend = "setuptools.build_meta"
 name = "ragequit-detector"
 version = "0.1.0"
 description = "macOS menu bar rage-typing detector"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10"
+authors = [
+    { name = "RageDetector contributors" }
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

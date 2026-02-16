@@ -8,15 +8,17 @@ fi
 
 cmd=(
   pyinstaller
+  --clean
+  --noconfirm
   --name RageQuitDetector
   --windowed
   --onedir
   --add-data "assets:assets"
+  launcher.py
 )
 
 if [[ -f assets/icon.icns ]]; then
   cmd+=(--icon assets/icon.icns)
 fi
 
-cmd+=(-m ragequit_detector)
 "${cmd[@]}"

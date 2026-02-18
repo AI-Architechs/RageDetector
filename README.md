@@ -10,6 +10,10 @@ A small menu bar app that detects rage typing from global keyboard patterns and 
 
 See [Privacy and security](PRIVACY_AND_SECURITY.md) for how the app handles data and permissions.
 
+## Privacy
+
+100% local. No keystrokes are stored or sent anywhere. The detector only analyzes timing patterns in memory and discards them immediately. No text, no content, no network calls.
+
 ## Features
 
 - Menu bar app (`rumps`) with:
@@ -19,10 +23,11 @@ See [Privacy and security](PRIVACY_AND_SECURITY.md) for how the app handles data
   - Lock mode (`Off` / `On`) — when On, lock screen on both rage and test trigger
   - Sound-on-rage toggle and **configurable rage sound**: choose any `.wav` or `.mp3` in `assets/` (default: `calm_music.mp3` — 30s music; or `calm_notification.wav` — short beep)
   - Test trigger action
+  - **Visual cooldown timer**: after a trigger, a live countdown appears in the menu bar (e.g. `30s`, `29s`, …) and clears when ready — making the break feel intentional
   - Status for last rage score and last trigger time
   - Accessibility permission status + help entry
 - Rage scoring with rolling 5-second window.
-- Trigger requirement: 2 consecutive checks above threshold, 0.5s cadence, 60s cooldown.
+- Trigger requirement: 2 consecutive checks above threshold, 0.5s cadence, 30s cooldown.
 - Config persisted at:
   - `~/Library/Application Support/RageQuitDetector/config.json`
   - Menu icon generated at first run: `~/Library/Application Support/RageQuitDetector/menu_icon.png`

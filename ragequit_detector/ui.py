@@ -11,7 +11,7 @@ import rumps
 
 from .actions import RageActions
 from .config import AppConfig, ConfigManager
-from .detector import CHECK_INTERVAL_SECONDS, SENSITIVITY_THRESHOLDS, RageDetector
+from .detector import CHECK_INTERVAL_SECONDS, COOLDOWN_SECONDS, SENSITIVITY_THRESHOLDS, RageDetector
 from .keyboard import KeyboardMonitor
 
 
@@ -59,6 +59,7 @@ class RageQuitMenuBarApp(rumps.App):
         self.permission_ok: Optional[bool] = None
         self._icon_path = icon_path
         self._assets_dir = assets_dir or sound_path.parent
+        self._cooldown_start_epoch: Optional[float] = None
 
         self._build_menu()
         self._sync_menu_from_config()
@@ -114,6 +115,9 @@ class RageQuitMenuBarApp(rumps.App):
         self.score_item = rumps.MenuItem("Last rage score: 0.00")
         self.score_item.set_callback(None)
 
+        self.cooldown_item = rumps.MenuItem("Cooldown: Ready")
+        self.cooldown_item.set_callback(None)
+
         self.last_trigger_item = rumps.MenuItem("Last trigger: Never")
         self.last_trigger_item.set_callback(None)
 
@@ -134,6 +138,7 @@ class RageQuitMenuBarApp(rumps.App):
             self.test_item,
             None,
             self.score_item,
+            self.cooldown_item,
             self.last_trigger_item,
             self.permission_item,
             self.help_item,
@@ -217,10 +222,26 @@ class RageQuitMenuBarApp(rumps.App):
     def _test_trigger(self, _: rumps.MenuItem) -> None:
         self._trigger_actions(is_test_trigger=True)
         self.last_trigger_time = datetime.now()
+        self._cooldown_start_epoch = time.time()
         self._refresh_status_labels()
 
     def _refresh_status_labels(self) -> None:
         self.score_item.title = f"Last rage score: {self.detector.last_score:.2f}"
+
+        # Cooldown timer
+        if self._cooldown_start_epoch is not None:
+            elapsed = time.time() - self._cooldown_start_epoch
+            remaining = COOLDOWN_SECONDS - elapsed
+            if remaining > 0:
+                self.cooldown_item.title = f"Cooldown: {int(remaining)}s remaining"
+                self.title = f"{int(remaining)}s"
+            else:
+                self.cooldown_item.title = "Cooldown: Ready"
+                self.title = ""
+        else:
+            self.cooldown_item.title = "Cooldown: Ready"
+            self.title = ""
+
         if self.last_trigger_time is None:
             self.last_trigger_item.title = "Last trigger: Never"
         else:
@@ -253,6 +274,7 @@ class RageQuitMenuBarApp(rumps.App):
         if state.should_trigger:
             LOGGER.info("rage_triggered score=%.3f sensitivity=%s", state.rage_score, self.config.sensitivity)
             self.last_trigger_time = state.triggered_at
+            self._cooldown_start_epoch = time.time()
             self._trigger_actions()
 
         self._refresh_status_labels()
